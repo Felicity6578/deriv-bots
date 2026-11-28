@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>Differs Sequence Bot - Deriv API</title>
+<style>
+body{font-family:system-ui;background:#0f172a;color:#e2e8f0;padding:16px}
+input,button{padding:10px;margin:4px 0;width:100%;font-size:16px}
+button{background:#22c55e;border:0;border-radius:8px;font-weight:700}
+button.stop{background:#ef4444;color:#fff}
+#log{white-space:pre-wrap;background:#020617;padding:12px;border-radius:8px;height:420px;overflow:auto;font-size:13px}
+</style>
+</head>
+<body>
+<h2>Differs Sequence - Deriv API</h2>
+<p>Sequence: 8 → 6 → 3 → 5 → 4 → 2 → 7 → 9 → 0 → 1 | Rule: buy only if live != pred AND % <= 10</p>
+<input id="token" placeholder="Paste DEMO API token here">
+<button id="startBtn">Start Demo</button>
+<button id="stopBtn" class="stop">Stop</button>
+<div id="status">Status: stopped</div>
+<div id="log"></div>
+
+<script>
+const SEQ = [8,6,3,5,4,2,7,9,0,1];
+let ws, running = false, idx = 0, stake = 1, baseStake = 1, martingale = 10;
+let lastDigits = [], lastPrice = 0, buying = false, mode = 0, lostPred = -1;
+const logEl = document.getElementById('log');
+function log(m){ logEl.textContent = new Date().toLocaleTimeString() + ' | ' + m + '\n' + logEl.textContent; }
+function send(obj){ ws.send(JSON.stringify(obj)); }
+
+function pctOf(d){
+  if(!lastDigits.length) return 0;
+  let c = lastDigits.filter(x=>x===d).length;
+  return (c*100/lastDigits.length);
+}
+
+async function buyDiffers(pred, stakeToUse){
+  buying = true;
+  // 1. Proposal - fresh barrier every time
+  const propId = await new Promise(res=>{
+    const h = e=>{ const d=JSON.parse(e.data); if(d.proposal){ ws.removeEventListener('message',h); res(d.proposal.id); } };
+    ws.addEventListener('message',h);
+    send({proposal:1, amount:stakeToUse, basis:'stake', contract_type:'DIGITDIFF', currency:'USD', duration:1, duration_unit:'t', symbol:'1HZ100V', barrier:String(pred)});
+  });
+  // 2. Buy
+  const contractId = await new Promise(res=>{
+    const h = e=>{ const d=JSON.parse(e.data); if(d.buy){ ws.removeEventListener('message',h); res(d.buy.contract_id); } };
+    ws.addEventListener('message',h);
+    send({buy:1, price:stakeToUse, parameters:{proposal_id:propId}});
+  });
+  log(`BOUGHT Differs ${pred} | stake ${stakeToUse} | contract ${contractId}`);
+  // 3. Wait for result
+  const profit = await new Promise(res=>{
+    const h = e=>{ const d=JSON.parse(e.data); if(d.proposal_open_contract && d.proposal_open_contract.contract_id==contractId && d.proposal_open_contract.is_sold){ ws.removeEventListener('message',h); res(d.proposal_open_contract.profit); } };
+    ws.addEventListener('message',h);
+    send({proposal_open_contract:1, contract_id:contractId, subscribe:1});
+  });
+  log(`RESULT: ${profit>0?'WIN':'LOSS'} profit ${profit} | pred was ${pred}`);
+  buying = false;
+  return profit;
+}
+
+async function tryTrade(live){
+  if(!running || buying) return;
+  let pred = mode===1 ? lostPred : SEQ[idx];
+  let pct = pctOf(pred);
+  log(`Live: ${live} | Pred: ${pred} | %: ${pct.toFixed(1)} | idx: ${idx} | mode: ${mode===1?'RECOVERY':'NORMAL'}`);
+  if(live !== pred && pct <= 10){
+    let profit = await buyDiffers(pred, stake);
+    if(profit < 0){
+      if(mode===0){ mode=1; lostPred=pred; }
+      stake = stake * martingale;
+    } else {
+      stake = baseStake;
+      if(mode===1){ mode=0; }
+      idx = (idx+1) % SEQ.length;
+    }
+    log(`NEXT pred: ${SEQ[idx]} | stake: ${stake}`);
+  }
+}
+
+document.getElementById('startBtn').onclick = ()=>{
+  const token = document.getElementById('token').value.trim();
+  if(!token) return alert('Paste DEMO token first');
+  running = true;
+  document.getElementById('status').textContent = 'Status: connecting...';
+  ws = new WebSocket('wss://ws.derivws.com/websockets/v3?app_id=1089');
+  ws.onopen = ()=>{ send({authorize: token}); };
+  ws.onmessage = e=>{
+    const d = JSON.parse(e.data);
+    if(d.authorize){ document.getElementById('status').textContent = 'Status: authorized as ' + d.authorize.loginid + ' (DEMO ONLY)'; log('Authorized. Subscribing to 1HZ100V ticks...'); send({ticks:'1HZ100V', subscribe:1}); send({ticks_history:{ticks_history:'1HZ100V', end:'latest', count:100, style:'ticks'}}); }
+    if(d.history){ lastDigits = d.history.prices.map(p=> Number(String(p).slice(-1))); log('Loaded last 100 digits. Ready.'); }
+    if(d.tick){
+      let price = d.tick.quote;
+      let digit = Number(String(price).slice(-1));
+      lastDigits.push(digit); if(lastDigits.length>100) lastDigits.shift();
+      // Only try on new tick
+      tryTrade(digit);
+    }
+    if(d.error) log('ERROR: ' + d.error.message);
+  };
+};
+document.getElementById('stopBtn').onclick = ()=>{ running=false; if(ws) ws.close(); document.getElementById('status').textContent='Status: stopped'; log('Stopped by user'); };
+</script>
+</body>
+</html>
