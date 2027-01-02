@@ -54,7 +54,7 @@
                   <next>
                   <block type="variables_set"><field name="VAR" id="lost">lost</field><value name="VALUE"><block type="math_number"><field name="NUM">-1</field></block></value>
                     <next>
-                    <block type="variables_set"><field name="VAR" id="mode">mode</variable></field><value name="VALUE"><block type="math_number"><field name="NUM">0</field></block></value>
+                    <block type="variables_set"><field name="VAR" id="mode">mode</field><value name="VALUE"><block type="math_number"><field name="NUM">0</field></block></value>
                       <next>
                       <block type="variables_set"><field name="VAR" id="opta">OPTION_A</field><value name="VALUE"><block type="logic_boolean"><field name="BOOL">FALSE</field></block></value>
                         <next>
