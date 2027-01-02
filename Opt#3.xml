@@ -8,9 +8,9 @@
     <variable id="idx">index</variable>
     <variable id="tgt">target</variable>
     <variable id="t1">T1</variable>
-    <variable id="lost">lost</variable>
+    <variable id="lost">midx</variable>
     <variable id="mode">mode</variable>
-    <variable id="opta">OPTION_A</variable>
+    <variable id="opta">mseq</variable>
     <variable id="prev">prev_digit</variable>
     <variable id="p1">prev1</variable>
     <variable id="p2">prev2</variable>
@@ -19,8 +19,6 @@
     <variable id="ie">is_even</variable>
     <variable id="ready">ready</variable>
     <variable id="txt">text</variable>
-    <variable id="mseq">mseq</variable>
-    <variable id="midx">midx</variable>
   </variables>
   <block type="trade" id="trade1" x="14" y="14">
     <statement name="SUBMARKET">
@@ -52,11 +50,11 @@
                 <next>
                 <block type="variables_set"><field name="VAR" id="t1">T1</field><value name="VALUE"><block type="math_number"><field name="NUM">-1</field></block></value>
                   <next>
-                  <block type="variables_set"><field name="VAR" id="lost">lost</field><value name="VALUE"><block type="math_number"><field name="NUM">-1</field></block></value>
+                  <block type="variables_set"><field name="VAR" id="lost">midx</field><value name="VALUE"><block type="math_number"><field name="NUM">-1</field></block></value>
                     <next>
                     <block type="variables_set"><field name="VAR" id="mode">mode</field><value name="VALUE"><block type="math_number"><field name="NUM">0</field></block></value>
                       <next>
-                      <block type="variables_set"><field name="VAR" id="opta">OPTION_A</field><value name="VALUE"><block type="logic_boolean"><field name="BOOL">FALSE</field></block></value>
+                      <block type="variables_set"><field name="VAR" id="opta">mseq</field><value name="VALUE"><block type="logic_boolean"><field name="BOOL">FALSE</field></block></value>
                         <next>
                         <block type="variables_set"><field name="VAR" id="prev">prev_digit</field><value name="VALUE"><block type="math_number"><field name="NUM">-1</field></block></value>
                           <next>
