@@ -19,8 +19,8 @@
     <variable id="ie">is_even</variable>
     <variable id="ready">ready</variable>
     <variable id="txt">text</variable>
-    <variable id="mseq">martingale_sequence</variable>
-    <variable id="midx">martingale_index</variable>
+    <variable id="mseq">mseq</variable>
+    <variable id="midx">midx</variable>
   </variables>
   <block type="trade" id="trade1" x="14" y="14">
     <statement name="SUBMARKET">
@@ -54,7 +54,7 @@
                   <next>
                   <block type="variables_set"><field name="VAR" id="lost">lost</field><value name="VALUE"><block type="math_number"><field name="NUM">-1</field></block></value>
                     <next>
-                    <block type="variables_set"><field name="VAR" id="mode">mode</field><value name="VALUE"><block type="math_number"><field name="NUM">0</field></block></value>
+                    <block type="variables_set"><field name="VAR" id="mode">mode</variable></field><value name="VALUE"><block type="math_number"><field name="NUM">0</field></block></value>
                       <next>
                       <block type="variables_set"><field name="VAR" id="opta">OPTION_A</field><value name="VALUE"><block type="logic_boolean"><field name="BOOL">FALSE</field></block></value>
                         <next>
